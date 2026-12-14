@@ -1,0 +1,574 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix ns1: <http://example.com/> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+@prefix pg: <http://data.europa.eu/semic/ns/profileguard#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+##################################################################
+# Profile guards: each guard targets the extension shapes that
+# declare a given sh:targetClass and checks that their property
+# shapes are at least as restrictive as the corresponding
+# constraint of the base profile.
+##################################################################
+
+pg:A a sh:NodeShape ;
+	rdfs:comment "An example of profile guard on maxCount" ;
+	sh:target [
+		sh:select """
+		PREFIX sh: <http://www.w3.org/ns/shacl#>
+		PREFIX dcat: <http://www.w3.org/ns/dcat#>
+		SELECT ?this
+		WHERE {
+			?this a sh:NodeShape .
+			?this sh:targetClass dcat:A .
+		}
+		""" ;
+	] ;
+	sh:node pg:A_dctermsModified ;
+.
+pg:A_dctermsModified a sh:NodeShape ;
+	pg:predicate dcterms:modified ;
+	# maxCount must be present (restated) and at most the value declared on the base one
+	pg:ensuresMaxCountPresentAndAtMost 1 ;
+	sh:message "Extension shapes for property dcterms:modified on dcat:A is present with a too large number of values (should be at most 1)"@en ;
+.
+
+# A : test cases
+pg:A-NegativeTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension declares a property shape for dcterms:modified but does not restate sh:maxCount. The guard requires maxCount to be present and at most the base value (1): an absent maxCount is a violation."@en ;
+	sh:targetClass dcat:A ;
+	sh:property [
+		sh:path dcterms:modified ;
+	] ;
+.
+pg:A-NegativeTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:maxCount 2 for dcterms:modified, which is larger than the base maxCount (1): violation."@en ;
+	sh:targetClass dcat:A ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:maxCount 2 ;
+	] ;
+.
+pg:A-NegativeTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension declares no property shape at all for dcterms:modified: maxCount is absent, hence a violation."@en ;
+	sh:targetClass dcat:A ;
+.
+pg:A-PositiveTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension restates sh:maxCount 1 for dcterms:modified, equal to the base value: compatible."@en ;
+	sh:targetClass dcat:A ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:maxCount 1 ;
+	] ;
+.
+pg:A-PositiveTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:maxCount 0 for dcterms:modified: stricter than the base, and the SHACL idiom to deactivate the property in an extension: compatible."@en ;
+	sh:targetClass dcat:A ;
+	sh:property [
+		sh:path dcterms:modified ;
+		# This is how we would deactivate a property in an extension
+		sh:maxCount 0 ;
+	] ;
+.
+
+pg:B a sh:NodeShape ;
+	rdfs:comment "An example of profile guard on minCount" ;
+	sh:target [
+		sh:select """
+		PREFIX sh: <http://www.w3.org/ns/shacl#>
+		PREFIX dcat: <http://www.w3.org/ns/dcat#>
+		SELECT ?this
+		WHERE {
+			?this a sh:NodeShape .
+			?this sh:targetClass dcat:B .
+		}
+		""" ;
+	] ;
+	sh:node pg:B_dctermsModified ;
+.
+pg:B_dctermsModified a sh:NodeShape ;
+	pg:predicate dcterms:modified ;
+	# minCount must be present and at least the one declared on the base one
+	pg:ensuresMinCountPresentAndAtLeast 1 ;
+	sh:message "Extension shapes for property dcterms:modified on dcat:B does not enforce sufficient minimal number of occurrences (1)"@en ;
+.
+
+# B : test cases
+pg:B-NegativeTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension declares a property shape for dcterms:modified but does not restate sh:minCount. The guard requires minCount to be present and at least the base value (1): an absent minCount is a violation."@en ;
+	sh:targetClass dcat:B ;
+	sh:property [
+		sh:path dcterms:modified ;
+	] ;
+.
+pg:B-NegativeTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:minCount 0 for dcterms:modified, which is lower than the base minCount (1): violation."@en ;
+	sh:targetClass dcat:B ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:minCount 0 ;
+	] ;
+.
+pg:B-NegativeTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension declares no property shape at all for dcterms:modified: minCount is absent, hence a violation."@en ;
+	sh:targetClass dcat:B ;
+.
+pg:B-PositiveTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension restates sh:minCount 1 for dcterms:modified, equal to the base value: compatible."@en ;
+	sh:targetClass dcat:B ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:minCount 1 ;
+	] ;
+.
+pg:B-PositiveTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:minCount 2 for dcterms:modified: stricter than the base (1): compatible."@en ;
+	sh:targetClass dcat:B ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:minCount 2 ;
+	] ;
+.
+
+pg:C a sh:NodeShape ;
+	rdfs:comment "An example of profile guard on sh:datatype" ;
+	sh:target [
+		sh:select """
+		PREFIX sh: <http://www.w3.org/ns/shacl#>
+		PREFIX dcat: <http://www.w3.org/ns/dcat#>
+		SELECT ?this
+		WHERE {
+			?this a sh:NodeShape .
+			?this sh:targetClass dcat:C .
+		}
+		""" ;
+	] ;
+	sh:node pg:C_dctermsModified ;
+.
+pg:C_dctermsModified a sh:NodeShape ;
+	pg:predicate dcterms:modified ;
+	# declared datatype must be present and equal to or a refinement of the base one
+	pg:ensuresDatatypeCompatibleWith xsd:date ;
+	sh:message "Declared datatype is incompatible with xsd:date"@en ;
+.
+
+# C : test cases
+pg:C-NegativeTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension declares a property shape for dcterms:modified but does not restate sh:datatype: it accepts any datatype while the base requires xsd:date, so it is less restrictive: violation."@en ;
+	sh:targetClass dcat:C ;
+	sh:property [
+		sh:path dcterms:modified ;
+	] ;
+.
+pg:C-NegativeTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:datatype xsd:string for dcterms:modified: xsd:string is neither equal to nor a refinement of the base datatype xsd:date: violation."@en ;
+	sh:targetClass dcat:C ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:datatype xsd:string ;
+	] ;
+.
+pg:C-NegativeTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension declares no property shape at all for dcterms:modified: no datatype constraint is restated, hence a violation."@en ;
+	sh:targetClass dcat:C ;
+.
+pg:C-PositiveTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension restates sh:datatype xsd:date for dcterms:modified, equal to the base datatype: compatible."@en ;
+	sh:targetClass dcat:C ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:datatype xsd:date ;
+	] ;
+.
+pg:C-PositiveTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:datatype xsd:dateTime for dcterms:modified. Per the pg:refinesDatatype axiom xsd:dateTime -> xsd:date, a xsd:dateTime constraint is considered a refinement of a xsd:date constraint: compatible (this fails with the original strict-equality query)."@en ;
+	sh:targetClass dcat:C ;
+	sh:property [
+		sh:path dcterms:modified ;
+		sh:datatype xsd:dateTime ;
+	] ;
+.
+
+pg:D a sh:NodeShape ;
+	rdfs:comment "An example of profile guard on sh:class" ;
+	sh:target [
+		sh:select """
+		PREFIX sh: <http://www.w3.org/ns/shacl#>
+		PREFIX dcat: <http://www.w3.org/ns/dcat#>
+		SELECT ?this
+		WHERE {
+			?this a sh:NodeShape .
+			?this sh:targetClass dcat:Dataset .
+		}
+		""" ;
+	] ;
+	sh:node pg:D_dctermsCreator ;
+.
+pg:D_dctermsCreator a sh:NodeShape ;
+	pg:predicate dcterms:creator ;
+	# declared sh:class must be present and equal to or a subclass of the base one
+	# note: the rdfs:subClassOf axioms of the vocabularies (e.g. FOAF) must be visible
+	# to the validation engine for the subclass test to be complete
+	pg:ensuresClassSubClassOf foaf:Agent ;
+	sh:message "Declared sh:class for dcterms:creator is not foaf:Agent or a subclass of it"@en ;
+.
+
+# D : test cases
+pg:D-NegativeTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension declares a property shape for dcterms:creator but does not restate sh:class: it does not constrain the range while the base requires foaf:Agent, so it is less restrictive: violation."@en ;
+	sh:targetClass dcat:Dataset ;
+	sh:property [
+		sh:path dcterms:creator ;
+	] ;
+.
+pg:D-NegativeTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:class skos:Concept for dcterms:creator: skos:Concept is neither equal to nor a subclass of the base class foaf:Agent: violation."@en ;
+	sh:targetClass dcat:Dataset ;
+	sh:property [
+		sh:path dcterms:creator ;
+		sh:class skos:Concept ;
+	] ;
+.
+pg:D-NegativeTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension declares no property shape at all for dcterms:creator: no class constraint is restated, hence a violation."@en ;
+	sh:targetClass dcat:Dataset ;
+.
+pg:D-PositiveTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension restates sh:class foaf:Agent for dcterms:creator, equal to the base class: compatible."@en ;
+	sh:targetClass dcat:Dataset ;
+	sh:property [
+		sh:path dcterms:creator ;
+		sh:class foaf:Agent ;
+	] ;
+.
+pg:D-PositiveTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:class foaf:Person for dcterms:creator: foaf:Person rdfs:subClassOf foaf:Agent in FOAF, so it is a subclass of the base class: compatible (requires the FOAF axioms to be visible to the engine)."@en ;
+	sh:targetClass dcat:Dataset ;
+	sh:property [
+		sh:path dcterms:creator ;
+		sh:class foaf:Person ;
+	] ;
+.
+pg:D-PositiveTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:class foaf:Organization for dcterms:creator: foaf:Organization rdfs:subClassOf foaf:Agent in FOAF: compatible (requires the FOAF axioms to be visible to the engine)."@en ;
+	sh:targetClass dcat:Dataset ;
+	sh:property [
+		sh:path dcterms:creator ;
+		sh:class foaf:Organization ;
+	] ;
+.
+
+pg:E a sh:NodeShape ;
+	rdfs:comment "An example of profile guard on sh:nodeKind" ;
+	sh:target [
+		sh:select """
+		PREFIX sh: <http://www.w3.org/ns/shacl#>
+		PREFIX dcat: <http://www.w3.org/ns/dcat#>
+		SELECT ?this
+		WHERE {
+			?this a sh:NodeShape .
+			?this sh:targetClass dcat:Distribution .
+		}
+		""" ;
+	] ;
+	sh:node pg:E_dctermsPublisher ;
+.
+pg:E_dctermsPublisher a sh:NodeShape ;
+	pg:predicate dcterms:publisher ;
+	# declared sh:nodeKind must be present and narrow or equal the base one
+	# e.g. sh:IRI is compatible with sh:BlankNodeOrIRI, but not the other way round
+	pg:ensuresNodeKindCompatibleWith sh:BlankNodeOrIRI ;
+	sh:message "Declared sh:nodeKind is incompatible with base node kind"@en ;
+.
+
+# E : test cases
+pg:E-NegativeTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension declares a property shape for dcterms:publisher but does not restate sh:nodeKind: it accepts any kind of node while the base requires sh:BlankNodeOrIRI, so it is less restrictive: violation."@en ;
+	sh:targetClass dcat:Distribution ;
+	sh:property [
+		sh:path dcterms:publisher ;
+	] ;
+.
+pg:E-NegativeTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:nodeKind sh:Literal for dcterms:publisher: a literal is neither an IRI nor a blank node, so sh:Literal does not narrow sh:BlankNodeOrIRI: violation."@en ;
+	sh:targetClass dcat:Distribution ;
+	sh:property [
+		sh:path dcterms:publisher ;
+		sh:nodeKind sh:Literal ;
+	] ;
+.
+pg:E-NegativeTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension declares no property shape at all for dcterms:publisher: no nodeKind constraint is restated, hence a violation."@en ;
+	sh:targetClass dcat:Distribution ;
+.
+pg:E-PositiveTestCase1 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:nodeKind sh:IRI for dcterms:publisher: sh:IRI narrows the base kind sh:BlankNodeOrIRI (every IRI is a blank node or IRI): compatible."@en ;
+	sh:targetClass dcat:Distribution ;
+	sh:property [
+		sh:path dcterms:publisher ;
+		sh:nodeKind sh:IRI ;
+	] ;
+.
+pg:E-PositiveTestCase2 a sh:NodeShape ;
+	rdfs:comment "The extension declares sh:nodeKind sh:BlankNode for dcterms:publisher: sh:BlankNode narrows the base kind sh:BlankNodeOrIRI: compatible."@en ;
+	sh:targetClass dcat:Distribution ;
+	sh:property [
+		sh:path dcterms:publisher ;
+		sh:nodeKind sh:BlankNode ;
+	] ;
+.
+pg:E-PositiveTestCase3 a sh:NodeShape ;
+	rdfs:comment "The extension restates sh:nodeKind sh:BlankNodeOrIRI for dcterms:publisher, equal to the base kind: compatible."@en ;
+	sh:targetClass dcat:Distribution ;
+	sh:property [
+		sh:path dcterms:publisher ;
+		sh:nodeKind sh:BlankNodeOrIRI ;
+	] ;
+.
+
+##################################################################
+# Datatype compatibility axioms
+#
+# pg:refinesDatatype states that a sh:datatype constraint on the
+# subject datatype is considered at least as restrictive as a
+# sh:datatype constraint on the object datatype when checking the
+# compatibility of an extension with its base profile.
+# Most axioms mirror the XSD built-in derivation hierarchy; profiles
+# may declare additional axioms, e.g. for custom datatypes.
+##################################################################
+
+pg:refinesDatatype a rdf:Property ;
+	rdfs:comment "States that a sh:datatype constraint on the subject datatype is considered at least as restrictive as a sh:datatype constraint on the object datatype when checking the compatibility of an extension with its base profile."@en ;
+	rdfs:domain rdfs:Datatype ;
+	rdfs:range rdfs:Datatype ;
+.
+
+# Policy axiom: narrowing a xsd:date constraint to xsd:dateTime is accepted.
+# Note: at instance level SHACL matches sh:datatype exactly (a xsd:dateTime
+# literal is not a xsd:date literal), so this is a profile-compatibility
+# policy decision, not a value-space subsumption. Remove it for a strict
+# value-space-based behaviour.
+xsd:dateTime pg:refinesDatatype xsd:date .
+
+# XSD built-in derivation hierarchy (every value of the subject datatype is
+# also a value of the object datatype)
+xsd:long pg:refinesDatatype xsd:integer .
+xsd:int pg:refinesDatatype xsd:long .
+xsd:short pg:refinesDatatype xsd:int .
+xsd:byte pg:refinesDatatype xsd:short .
+xsd:nonNegativeInteger pg:refinesDatatype xsd:integer .
+xsd:positiveInteger pg:refinesDatatype xsd:nonNegativeInteger .
+xsd:unsignedLong pg:refinesDatatype xsd:nonNegativeInteger .
+xsd:unsignedInt pg:refinesDatatype xsd:unsignedLong .
+xsd:unsignedShort pg:refinesDatatype xsd:unsignedInt .
+xsd:unsignedByte pg:refinesDatatype xsd:unsignedShort .
+xsd:negativeInteger pg:refinesDatatype xsd:integer .
+xsd:nonPositiveInteger pg:refinesDatatype xsd:integer .
+xsd:normalizedString pg:refinesDatatype xsd:string .
+xsd:token pg:refinesDatatype xsd:normalizedString .
+xsd:language pg:refinesDatatype xsd:token .
+xsd:NMTOKEN pg:refinesDatatype xsd:token .
+xsd:Name pg:refinesDatatype xsd:token .
+xsd:NCName pg:refinesDatatype xsd:Name .
+xsd:ID pg:refinesDatatype xsd:NCName .
+xsd:IDREF pg:refinesDatatype xsd:NCName .
+xsd:ENTITY pg:refinesDatatype xsd:NCName .
+
+##################################################################
+# Constraint components
+##################################################################
+
+pg:Component_ensuresMaxCountPresentAndAtMost a sh:ConstraintComponent ;
+	sh:parameter [
+		sh:path pg:ensuresMaxCountPresentAndAtMost ;
+		sh:datatype xsd:integer ;
+		sh:name "maxCount present and at most" ;
+		sh:description "The maxCount cardinality value that an extension must be compatible with."@en ;
+	] ;
+	sh:parameter [
+		sh:path pg:predicate ;
+		sh:nodeKind sh:IRI ;
+		sh:name "predicate" ;
+		sh:description "The predicate for which we want to ensure extension compatibility."@en ;
+	] ;
+	sh:labelTemplate "{$predicate} maxCount must be consistent with {$ensuresMaxCountPresentAndAtMost}" ;
+	sh:nodeValidator pg:Component_ensuresMaxCountPresentAndAtMost-nodeValidator ;
+.
+
+pg:Component_ensuresMaxCountPresentAndAtMost-nodeValidator a sh:SPARQLSelectValidator ;
+	sh:message "maxCount is either absent or incompatible with {$ensuresMaxCountPresentAndAtMost}" ;
+	sh:select """PREFIX sh: <http://www.w3.org/ns/shacl#>
+SELECT DISTINCT ?this
+WHERE {
+	# Violation unless at least one property shape for $predicate declares
+	# a maxCount lower than or equal to the expected one.
+	# SHACL intersects the constraints of several property shapes for the
+	# same path (effective maxCount = min of the declared values), so one
+	# compliant declaration is enough for the effective constraint to be
+	# compatible with the base one.
+	FILTER NOT EXISTS {
+		?this sh:property ?propertyShape .
+		?propertyShape sh:path $predicate .
+		?propertyShape sh:maxCount ?declaredMaxCount .
+		FILTER ( ?declaredMaxCount <= $ensuresMaxCountPresentAndAtMost )
+	}
+}""" .
+
+
+pg:Component_ensuresMinCountPresentAndAtLeast a sh:ConstraintComponent ;
+	sh:parameter [
+		sh:path pg:ensuresMinCountPresentAndAtLeast ;
+		sh:datatype xsd:integer ;
+		sh:name "minCount present and at least" ;
+		sh:description "The minCount cardinality value that an extension must be compatible with."@en ;
+	] ;
+	sh:parameter [
+		sh:path pg:predicate ;
+		sh:nodeKind sh:IRI ;
+		sh:name "predicate" ;
+		sh:description "The predicate for which we want to ensure extension compatibility."@en ;
+	] ;
+	sh:labelTemplate "{$predicate} minCount must be consistent with {$ensuresMinCountPresentAndAtLeast}" ;
+	sh:nodeValidator pg:Component_ensuresMinCountPresentAndAtLeast-nodeValidator ;
+.
+
+pg:Component_ensuresMinCountPresentAndAtLeast-nodeValidator a sh:SPARQLSelectValidator ;
+	sh:message "minCount is either absent or incompatible with {$ensuresMinCountPresentAndAtLeast}" ;
+	sh:select """PREFIX sh: <http://www.w3.org/ns/shacl#>
+SELECT DISTINCT ?this
+WHERE {
+	# Violation unless at least one property shape for $predicate declares
+	# a minCount greater than or equal to the expected one.
+	# SHACL intersects the constraints of several property shapes for the
+	# same path (effective minCount = max of the declared values), so one
+	# compliant declaration is enough for the effective constraint to be
+	# compatible with the base one.
+	FILTER NOT EXISTS {
+		?this sh:property ?propertyShape .
+		?propertyShape sh:path $predicate .
+		?propertyShape sh:minCount ?declaredMinCount .
+		FILTER ( ?declaredMinCount >= $ensuresMinCountPresentAndAtLeast )
+	}
+}""" .
+
+
+pg:Component_ensuresDatatypeCompatibleWith a sh:ConstraintComponent ;
+	sh:parameter [
+		sh:path pg:ensuresDatatypeCompatibleWith ;
+		sh:nodeKind sh:IRI ;
+		sh:name "expected datatype to be compatible with" ;
+		sh:description "The datatype value that an extension must be compatible with."@en ;
+	] ;
+	sh:parameter [
+		sh:path pg:predicate ;
+		sh:nodeKind sh:IRI ;
+		sh:name "predicate" ;
+		sh:description "The predicate for which we want to ensure extension compatibility."@en ;
+	] ;
+	sh:labelTemplate "{$predicate} datatype must be consistent with {$ensuresDatatypeCompatibleWith}" ;
+	sh:nodeValidator pg:Component_ensuresDatatypeCompatibleWith-nodeValidator ;
+.
+
+pg:Component_ensuresDatatypeCompatibleWith-nodeValidator a sh:SPARQLSelectValidator ;
+	sh:message "datatype is incompatible with {$ensuresDatatypeCompatibleWith}" ;
+	sh:select """PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX pg: <http://data.europa.eu/semic/ns/profileguard#>
+SELECT DISTINCT ?this
+WHERE {
+	# Violation unless at least one property shape for $predicate declares
+	# a datatype equal to the expected one or refining it through the
+	# declared pg:refinesDatatype axioms (zero-length path covers equality).
+	# The axioms must be visible to the engine: load the guard vocabulary
+	# in the data graph (or use the shapes-graph binding where supported).
+	FILTER NOT EXISTS {
+		?this sh:property ?propertyShape .
+		?propertyShape sh:path $predicate .
+		?propertyShape sh:datatype ?declaredDatatype .
+		FILTER EXISTS { ?declaredDatatype pg:refinesDatatype* $ensuresDatatypeCompatibleWith }
+	}
+}""" .
+
+
+pg:Component_ensuresClassSubClassOf a sh:ConstraintComponent ;
+	sh:parameter [
+		sh:path pg:ensuresClassSubClassOf ;
+		sh:nodeKind sh:IRI ;
+		sh:name "expected class to be equal to or a subclass of" ;
+		sh:description "The class that the extension's declared sh:class must be equal to or a subclass of."@en ;
+	] ;
+	sh:parameter [
+		sh:path pg:predicate ;
+		sh:nodeKind sh:IRI ;
+		sh:name "predicate" ;
+		sh:description "The predicate for which we want to ensure extension compatibility."@en ;
+	] ;
+	sh:labelTemplate "{$predicate} class must be equal to or a subclass of {$ensuresClassSubClassOf}" ;
+	sh:nodeValidator pg:Component_ensuresClassSubClassOf-nodeValidator ;
+.
+
+pg:Component_ensuresClassSubClassOf-nodeValidator a sh:SPARQLSelectValidator ;
+	sh:message "sh:class is either absent or not a subclass of {$ensuresClassSubClassOf}" ;
+	sh:select """PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT DISTINCT ?this
+WHERE {
+	# Violation unless at least one property shape for $predicate declares
+	# a sh:class equal to the expected class or a subclass of it, using the
+	# rdfs:subClassOf axioms visible to the engine (zero-length path covers
+	# equality). Load the reference vocabularies (OWL/RDFS) in the data
+	# graph (or use the shapes-graph binding where supported).
+	FILTER NOT EXISTS {
+		?this sh:property ?propertyShape .
+		?propertyShape sh:path $predicate .
+		?propertyShape sh:class ?declaredClass .
+		FILTER EXISTS { ?declaredClass rdfs:subClassOf* $ensuresClassSubClassOf }
+	}
+}""" .
+
+
+pg:Component_ensuresNodeKindCompatibleWith a sh:ConstraintComponent ;
+	sh:parameter [
+		sh:path pg:ensuresNodeKindCompatibleWith ;
+		sh:nodeKind sh:IRI ;
+		sh:in ( sh:BlankNode sh:IRI sh:Literal sh:BlankNodeOrIRI sh:IRIOrLiteral sh:BlankNodeOrLiteral ) ;
+		sh:name "expected node kind to be compatible with" ;
+		sh:description "The base node kind that the extension's declared sh:nodeKind must narrow or equal."@en ;
+	] ;
+	sh:parameter [
+		sh:path pg:predicate ;
+		sh:nodeKind sh:IRI ;
+		sh:name "predicate" ;
+		sh:description "The predicate for which we want to ensure extension compatibility."@en ;
+	] ;
+	sh:labelTemplate "{$predicate} nodeKind must narrow or equal {$ensuresNodeKindCompatibleWith}" ;
+	sh:nodeValidator pg:Component_ensuresNodeKindCompatibleWith-nodeValidator ;
+.
+
+pg:Component_ensuresNodeKindCompatibleWith-nodeValidator a sh:SPARQLSelectValidator ;
+	sh:message "sh:nodeKind is either absent or incompatible with {$ensuresNodeKindCompatibleWith}" ;
+	sh:select """PREFIX sh: <http://www.w3.org/ns/shacl#>
+SELECT DISTINCT ?this
+WHERE {
+	# Violation unless at least one property shape for $predicate declares
+	# a sh:nodeKind equal to the expected one or narrowing it (every node
+	# of the declared kind also belongs to the expected kind). The table
+	# below is closed over the six SHACL node kinds.
+	FILTER NOT EXISTS {
+		?this sh:property ?propertyShape .
+		?propertyShape sh:path $predicate .
+		?propertyShape sh:nodeKind ?declaredNodeKind .
+		FILTER (
+			?declaredNodeKind = $ensuresNodeKindCompatibleWith ||
+			( ?declaredNodeKind = sh:IRI       && $ensuresNodeKindCompatibleWith IN ( sh:BlankNodeOrIRI, sh:IRIOrLiteral ) ) ||
+			( ?declaredNodeKind = sh:BlankNode && $ensuresNodeKindCompatibleWith IN ( sh:BlankNodeOrIRI, sh:BlankNodeOrLiteral ) ) ||
+			( ?declaredNodeKind = sh:Literal   && $ensuresNodeKindCompatibleWith IN ( sh:IRIOrLiteral, sh:BlankNodeOrLiteral ) )
+		)
+	}
+}""" .
